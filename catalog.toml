@@ -85,3 +85,10 @@ category = "memory"
 kind = "npx-skill"
 repo = "One4Shell/autonomous-ops-memory-skill"
 skill = "autonomous-ops-memory"
+
+[[entries]]
+name = "pi-hermes-memory"
+description = "Hermes memory extension for Pi."
+category = "memory"
+kind = "extension"
+source = "npm:pi-hermes-memory"
