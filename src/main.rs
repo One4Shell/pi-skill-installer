@@ -7,7 +7,9 @@ use std::env;
 use std::process;
 
 use catalog::load_catalog;
-use install::{execute_plan, print_summary, SystemRunner};
+use install::{
+    ensure_project_agents, execute_plan, print_summary, should_create_project_agents, SystemRunner,
+};
 use ui::run_tui;
 
 fn main() {
@@ -49,5 +51,13 @@ fn run() -> Result<i32, String> {
     let reports = execute_plan(plan, &mut runner, &backup_base);
     let has_failures = print_summary(&reports);
 
-    Ok(if has_failures { 1 } else { 0 })
+    let mut exit_code = if has_failures { 1 } else { 0 };
+    if should_create_project_agents(&reports) {
+        if let Err(error) = ensure_project_agents(&project_root) {
+            eprintln!("Error: {error}");
+            exit_code = 1;
+        }
+    }
+
+    Ok(exit_code)
 }

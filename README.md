@@ -37,6 +37,13 @@ resources. The program always uses project-local destinations:
 - `npx skills add <repo> --skill <skill> --agent pi -y`
 - `pi install --local <source>`
 
+If at least one installation succeeds, the program also creates
+`./.pi/AGENTS.md` (when it does not already exist) containing the rule that all
+Pi resources must remain in the current project's `.pi/` directory rather than
+the user-level `~/.pi/`. Existing files, directories, or symlinks at that path
+are left untouched. If creating the file fails, the program reports an error
+and exits with code `1` while keeping the completed installations.
+
 No shell is ever used to compose commands.
 
 ## TUI controls

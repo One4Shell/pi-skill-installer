@@ -1,6 +1,6 @@
 use std::fmt;
 use std::fs;
-use std::io;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -387,6 +387,52 @@ fn execute_one<R: CommandRunner>(
     }
 }
 
+pub const PROJECT_AGENTS_RULE: &str = "In qualsiasi cartella/progetto tu stia lavorando, tutto ciò che installi, crei o modifichi per Pi deve restare nella cartella del progetto corrente (`.pi/` locale), mai nello scope utente `/home/$USER/.pi/`.\n";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AgentsOutcome {
+    Created,
+    AlreadyExists,
+}
+
+/// Creates `./.pi/AGENTS.md` with the project-local Pi rule when missing.
+pub fn ensure_project_agents(project_root: &Path) -> Result<AgentsOutcome, String> {
+    let pi_dir = project_root.join(".pi");
+    let agents_path = pi_dir.join("AGENTS.md");
+    fs::create_dir_all(&pi_dir)
+        .map_err(|error| format!("failed to create {}: {error}", pi_dir.display()))?;
+
+    match fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&agents_path)
+    {
+        Ok(mut file) => {
+            if let Err(error) = file.write_all(PROJECT_AGENTS_RULE.as_bytes()) {
+                let _ = fs::remove_file(&agents_path);
+                return Err(format!(
+                    "failed to write {}: {error}",
+                    agents_path.display()
+                ));
+            }
+            Ok(AgentsOutcome::Created)
+        }
+        Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {
+            Ok(AgentsOutcome::AlreadyExists)
+        }
+        Err(error) => Err(format!(
+            "failed to create {}: {error}",
+            agents_path.display()
+        )),
+    }
+}
+
+pub fn should_create_project_agents(reports: &[ReportEntry]) -> bool {
+    reports
+        .iter()
+        .any(|report| matches!(report.status, InstallStatus::Success { .. }))
+}
+
 /// Prints the summary and returns `true` if at least one entry failed.
 pub fn print_summary(reports: &[ReportEntry]) -> bool {
     println!("\nSummary:");
@@ -691,5 +737,91 @@ mod tests {
         assert!(matches!(reports[0].status, InstallStatus::Skipped { .. }));
         assert!(runner.seen.is_empty());
         assert!(!print_summary(&reports));
+    }
+
+    #[test]
+    fn creates_project_agents_file_with_rule() {
+        let project = TempDir::new().unwrap();
+        let root = project.path();
+
+        assert_eq!(ensure_project_agents(root).unwrap(), AgentsOutcome::Created);
+        assert_eq!(
+            fs::read_to_string(root.join(".pi/AGENTS.md")).unwrap(),
+            PROJECT_AGENTS_RULE
+        );
+    }
+
+    #[test]
+    fn preserves_existing_project_agents_file() {
+        let project = TempDir::new().unwrap();
+        let root = project.path();
+        fs::create_dir_all(root.join(".pi")).unwrap();
+        let path = root.join(".pi/AGENTS.md");
+        fs::write(&path, "custom rule").unwrap();
+
+        assert_eq!(
+            ensure_project_agents(root).unwrap(),
+            AgentsOutcome::AlreadyExists
+        );
+        assert_eq!(fs::read_to_string(path).unwrap(), "custom rule");
+    }
+
+    #[test]
+    fn preserves_existing_project_agents_directory() {
+        let project = TempDir::new().unwrap();
+        let root = project.path();
+        fs::create_dir_all(root.join(".pi/AGENTS.md")).unwrap();
+
+        assert_eq!(
+            ensure_project_agents(root).unwrap(),
+            AgentsOutcome::AlreadyExists
+        );
+        assert!(root.join(".pi/AGENTS.md").is_dir());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn preserves_existing_project_agents_symlink() {
+        use std::os::unix::fs::symlink;
+
+        let project = TempDir::new().unwrap();
+        let root = project.path();
+        fs::create_dir_all(root.join(".pi")).unwrap();
+        let target = root.join("target.md");
+        fs::write(&target, "target").unwrap();
+        symlink(&target, root.join(".pi/AGENTS.md")).unwrap();
+
+        assert_eq!(
+            ensure_project_agents(root).unwrap(),
+            AgentsOutcome::AlreadyExists
+        );
+        assert!(fs::symlink_metadata(root.join(".pi/AGENTS.md"))
+            .unwrap()
+            .file_type()
+            .is_symlink());
+    }
+
+    #[test]
+    fn creates_agents_only_when_a_report_succeeded() {
+        let failed = ReportEntry {
+            name: "failed".to_string(),
+            status: InstallStatus::Failed {
+                detail: "exit code 1".to_string(),
+            },
+        };
+        let skipped = ReportEntry {
+            name: "skipped".to_string(),
+            status: InstallStatus::Skipped {
+                reason: "conflict".to_string(),
+            },
+        };
+        let success = ReportEntry {
+            name: "success".to_string(),
+            status: InstallStatus::Success { warning: None },
+        };
+
+        assert!(!should_create_project_agents(&[]));
+        assert!(!should_create_project_agents(&[failed, skipped]));
+        assert!(should_create_project_agents(&[success]));
     }
 }
