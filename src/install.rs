@@ -402,6 +402,13 @@ pub fn ensure_project_agents(project_root: &Path) -> Result<AgentsOutcome, Strin
     fs::create_dir_all(&pi_dir)
         .map_err(|error| format!("failed to create {}: {error}", pi_dir.display()))?;
 
+    // On Windows, opening an existing directory with create_new returns
+    // AccessDenied instead of AlreadyExists, so check for any existing entry
+    // (including files, directories, and symlinks) first.
+    if fs::symlink_metadata(&agents_path).is_ok() {
+        return Ok(AgentsOutcome::AlreadyExists);
+    }
+
     match fs::OpenOptions::new()
         .write(true)
         .create_new(true)
@@ -420,6 +427,7 @@ pub fn ensure_project_agents(project_root: &Path) -> Result<AgentsOutcome, Strin
         Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {
             Ok(AgentsOutcome::AlreadyExists)
         }
+        Err(_) if fs::symlink_metadata(&agents_path).is_ok() => Ok(AgentsOutcome::AlreadyExists),
         Err(error) => Err(format!(
             "failed to create {}: {error}",
             agents_path.display()
