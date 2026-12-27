@@ -77,3 +77,11 @@ description = "Context window saver: sandboxed code execution, FTS5 search, and 
 category = "context"
 kind = "extension"
 source = "npm:context-mode"
+
+[[entries]]
+name = "autonomous-ops-memory"
+description = "Hybrid agent memory with PostgreSQL operational state and pgvector cognitive memory."
+category = "memory"
+kind = "npx-skill"
+repo = "One4Shell/autonomous-ops-memory-skill"
+skill = "autonomous-ops-memory"
