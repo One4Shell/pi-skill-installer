@@ -70,3 +70,10 @@ description = "Structured questionnaire for the agent when it would otherwise ha
 category = "interaction"
 kind = "extension"
 source = "npm:@juicesharp/rpiv-ask-user-question"
+
+[[entries]]
+name = "context-mode"
+description = "Context window saver: sandboxed code execution, FTS5 search, and session continuity."
+category = "context"
+kind = "extension"
+source = "npm:context-mode"
