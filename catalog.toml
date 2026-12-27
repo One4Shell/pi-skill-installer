@@ -1,0 +1,72 @@
+# Catalog of installable resources.
+#
+# Add or remove entries, then rebuild with:
+#   cargo build --release
+#
+# Each entry requires name, description, category and kind.
+# Fields per kind:
+#   npx-skill  -> repo, skill
+#   pi-skill   -> source
+#   extension  -> source
+#
+# Categories are shown as tabs in the TUI; tab order follows the first
+# appearance in this file.
+#
+# Examples:
+#
+# [[entries]]
+# name = "pdf-tools"
+# description = "Extracts text and tables from PDF files."
+# category = "documents"
+# kind = "npx-skill"
+# repo = "owner/repo"
+# skill = "pdf-tools"
+#
+# [[entries]]
+# name = "pi-subagents"
+# description = "Delegated subagents for Pi."
+# category = "subagents"
+# kind = "pi-skill"
+# source = "npm:pi-subagents"
+#
+# [[entries]]
+# name = "formatter"
+# description = "Formatting extension for Pi."
+# category = "development"
+# kind = "extension"
+# source = "npm:pi-formatter"
+
+[[entries]]
+name = "pi-plan-mode"
+description = "Conversational plan mode for Pi."
+category = "planning"
+kind = "extension"
+source = "npm:@narumitw/pi-plan-mode"
+
+[[entries]]
+name = "pi-caveman"
+description = "Caveman mode for short, concise responses."
+category = "response style"
+kind = "extension"
+source = "git:github.com/jonjonrankin/pi-caveman"
+
+[[entries]]
+name = "pi-subagents"
+description = "Delegated subagents for Pi."
+category = "subagents"
+kind = "extension"
+source = "npm:pi-subagents"
+
+[[entries]]
+name = "pi-llm-wiki"
+description = "LLM knowledge wiki for Pi."
+category = "knowledge"
+kind = "extension"
+source = "npm:@zosmaai/pi-llm-wiki"
+
+[[entries]]
+name = "rpiv-ask-user-question"
+description = "Structured questionnaire for the agent when it would otherwise have to guess."
+category = "interaction"
+kind = "extension"
+source = "npm:@juicesharp/rpiv-ask-user-question"
