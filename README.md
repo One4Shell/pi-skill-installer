@@ -3,9 +3,23 @@
 Rust TUI to select multiple skills and extensions from a configurable list
 and install them in the current project with `ENTER`.
 
+## Run directly on Linux with curl
+
+From the root of the project where you want to install the resources, run:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/One4Shell/pi-skill-installer/main/run.sh | bash
+```
+
+The script downloads the latest prebuilt Linux x86_64 binary into a temporary
+directory, attaches it to your terminal, and deletes it when it exits. Nothing
+is installed permanently and Rust/Cargo are not required; only `curl` and the
+runtime requirements below are needed.
+
 ## Requirements
 
-- Stable Rust and Cargo
+- For the prebuilt Linux binary: `curl` and a Linux x86_64 system
+- For building from source: stable Rust and Cargo
 - `npx` in `PATH` for `npx-skill` entries
 - `pi` in `PATH` for `pi-skill` and `extension` entries
 - An interactive terminal (stdin and stdout must be TTYs)
