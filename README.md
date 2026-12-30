@@ -1,9 +1,74 @@
-# pi-skill-installer
+<div align="center">
+  <img width="100%" src="https://capsule-render.vercel.app/api?type=rect&color=0d1117&height=130&section=header&text=pi-skill-installer&fontSize=56&fontColor=e6edf3&fontAlignY=42&desc=TUI+for+selecting+and+installing+Pi+skills&descAlignY=68&descSize=16&animation=fadeIn" alt="pi-skill-installer banner: TUI for selecting and installing Pi skills" />
+</div>
 
-Rust TUI to select multiple skills and extensions from a configurable list
-and install them in the current project with `ENTER`.
+<h1 align="center">pi-skill-installer</h1>
 
-## Run directly on Linux with curl
+<p align="center">
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=22&pause=1000&color=38BDF8&center=true&vCenter=true&width=640&lines=Rust+TUI+for+Pi+skills+%26+extensions;Select+with+Space%2C+install+with+ENTER;catalog.toml+drives+the+whole+catalog" alt="Typing tagline: Rust TUI for Pi skills and extensions, select with Space, install with ENTER" />
+</p>
+
+<p align="center">
+  <a href="https://github.com/One4Shell/pi-skill-installer/releases/latest"><img src="https://img.shields.io/github/v/release/One4Shell/pi-skill-installer?style=for-the-badge&logo=rust&logoColor=white" alt="Latest release" /></a>
+  <img src="https://img.shields.io/github/stars/One4Shell/pi-skill-installer?style=for-the-badge&logo=github&logoColor=white" alt="GitHub stars" />
+  <img src="https://img.shields.io/badge/Rust-Edition_2021-000?style=for-the-badge&logo=rust&logoColor=white&label=Rust" alt="Rust edition 2021" />
+</p>
+
+<p align="center">
+  <img src="https://skillicons.dev/icons?i=rust,bash,github,linux&theme=light" alt="Tech stack: Rust, Bash, GitHub Actions, Linux" />
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#requirements">Requirements</a> ·
+  <a href="#build-and-run">Build and run</a> ·
+  <a href="#tui-controls">TUI controls</a> ·
+  <a href="#configuring-the-catalog">Catalog</a> ·
+  <a href="#outcomes">Outcomes</a>
+</p>
+
+---
+
+Rust TUI to select multiple skills and extensions from a configurable list and install them in the current project with `ENTER`. The catalog lives in [`catalog.toml`](catalog.toml) at the project root and is embedded into the binary at compile time.
+
+## Features
+
+<table>
+<tr>
+<td>
+
+### 🗂️ Tabbed catalog
+
+Entries are grouped into category tabs. The first tab, `All`, shows the whole catalog; other tabs follow the order of first appearance in `catalog.toml`. Selection is global across tabs.
+
+</td>
+<td>
+
+### ⚡ One-key installation
+
+Pick entries with `Space` and install them all with `ENTER`. Commands are composed directly — no shell is ever used.
+
+</td>
+</tr>
+<tr>
+<td>
+
+### 🛡️ Conflict handling
+
+If an `npx-skill` already exists in `.pi/skills/<skill>` or `.agents/skills/<skill>`, the TUI offers **Skip**, **Overwrite** (with backup and restore), or **Abort**.
+
+</td>
+<td>
+
+### 🚀 Zero-install launch
+
+Run the latest prebuilt Linux binary straight from `curl` — nothing is installed permanently and Rust/Cargo are not required.
+
+</td>
+</tr>
+</table>
+
+## Quick start
 
 From the root of the project where you want to install the resources, run:
 
@@ -11,10 +76,7 @@ From the root of the project where you want to install the resources, run:
 curl -fsSL https://raw.githubusercontent.com/One4Shell/pi-skill-installer/main/run.sh | bash
 ```
 
-The script downloads the latest prebuilt Linux x86_64 binary into a temporary
-directory, attaches it to your terminal, and deletes it when it exits. Nothing
-is installed permanently and Rust/Cargo are not required; only `curl` and the
-runtime requirements below are needed.
+The script downloads the latest prebuilt Linux x86_64 binary into a temporary directory, attaches it to your terminal, and deletes it when it exits. Nothing is installed permanently; only `curl` and the runtime requirements below are needed.
 
 ## Requirements
 
@@ -31,8 +93,7 @@ cargo build --release
 ./target/release/pi-skill-installer
 ```
 
-Run the binary from the root of the project where you want to install the
-resources. The program always uses project-local destinations:
+Run the binary from the root of the project where you want to install the resources. The program always uses project-local destinations:
 
 - `npx skills add <repo> --skill <skill> --agent pi -y`
 - `pi install --local <source>`
@@ -41,42 +102,29 @@ No shell is ever used to compose commands.
 
 ## TUI controls
 
-- `↑`/`↓` or `j`/`k`: move the cursor
-- `Tab`/`Shift-Tab` or `←`/`→`: switch category tab
-- `Space`: select or deselect the current resource
-- `ENTER`: start installing the selected resources
-- `q`, `Esc` or `Ctrl-C`: quit without installing
+| Key | Action |
+|---|---|
+| `↑`/`↓` or `j`/`k` | Move the cursor |
+| `Tab`/`Shift-Tab` or `←`/`→` | Switch category tab |
+| `Space` | Select or deselect the current resource |
+| `ENTER` | Start installing the selected resources |
+| `q`, `Esc`, or `Ctrl-C` | Quit without installing |
 
-The list is divided into tabs: the first one, `All`, shows the entire
-catalog, followed by categories in order of first appearance in
-`catalog.toml`. Selection is global and remains valid when switching tabs;
-the cursor position is remembered for each tab.
+The cursor position is remembered for each tab, and selection remains valid when switching tabs. Each entry shows a type label: `[skill]` for `npx-skill`, `[pi skill]` for `pi-skill`, `[extension]` for `extension`.
 
-Each entry shows a type label: `[skill]` for `npx-skill`,
-`[pi skill]` for `pi-skill`, `[extension]` for `extension`.
-
-If an `npx-skill` skill already exists in `.pi/skills/<skill>` or
-`.agents/skills/<skill>`, the TUI shows a conflict with three choices:
+If an `npx-skill` skill already exists in `.pi/skills/<skill>` or `.agents/skills/<skill>`, the TUI shows a conflict with three choices:
 
 - **Skip**: do not install that entry
-- **Overwrite**: move existing copies to a temporary backup, run the
-  installation, and restore the backup if the command fails
+- **Overwrite**: move existing copies to a temporary backup, run the installation, and restore the backup if the command fails
 - **Abort**: return to the selection without running any commands
 
-`pi-skill` and `extension` entries have no preflight: any conflicts or
-updates are handled by `pi install --local`.
+`pi-skill` and `extension` entries have no preflight: any conflicts or updates are handled by `pi install --local`.
 
-## Configuring the list
+## Configuring the catalog
 
-Entries live in `catalog.toml` at the project root. The file is embedded in
-the binary at compile time: rebuild with `cargo build --release` after every
-change.
+Entries live in [`catalog.toml`](catalog.toml) at the project root. The file is embedded in the binary at compile time: rebuild with `cargo build --release` after every change.
 
-Each entry is an element of `[[entries]]` with `name`, `description`,
-`category`, and `kind`. `category` is a non-empty string (max 64 characters,
-no leading/trailing spaces or control characters); categories with the same
-text (case-sensitive) end up in the same tab. Additional required fields
-depend on `kind`:
+Each entry is an element of `[[entries]]` with `name`, `description`, `category`, and `kind`. `category` is a non-empty string (max 64 characters, no leading/trailing spaces or control characters); categories with the same text (case-sensitive) end up in the same tab. Additional required fields depend on `kind`:
 
 | `kind` | Additional fields | Command |
 |---|---|---|
@@ -110,25 +158,17 @@ kind = "extension"
 source = "npm:pi-formatter"
 ```
 
-A file with no active entries (for example, only commented-out examples)
-is valid and shows an empty list. Unknown fields, fields not applicable to
-the kind, unknown `kind` values, and missing required fields make the
-catalog invalid. Names must use `[a-z0-9-]`, without leading/trailing or
-double `-`, and cannot be duplicated. `repo`, `source`, and `skill` cannot be
-empty or start with `-`. Validation runs at startup, and a TOML or schema
-error exits with code `2` before opening the TUI.
+A file with no active entries (for example, only commented-out examples) is valid and shows an empty list. Unknown fields, fields not applicable to the kind, unknown `kind` values, and missing required fields make the catalog invalid. Names must use `[a-z0-9-]`, without leading/trailing or double `-`, and cannot be duplicated. `repo`, `source`, and `skill` cannot be empty or start with `-`. Validation runs at startup, and a TOML or schema error exits with code `2` before opening the TUI.
 
 ## Outcomes
 
-At the end, the program prints a summary with succeeded, skipped, and failed
-entries. A failure does not stop subsequent installations.
+At the end, the program prints a summary with succeeded, skipped, and failed entries. A failure does not stop subsequent installations.
 
 - Exit code `0`: no failures (even with skipped entries)
 - Exit code `1`: at least one installation failed
 - Exit code `2`: invalid catalog or terminal error
 
-After a successful installation, run `/reload` in Pi to load the new
-resources.
+After a successful installation, run `/reload` in Pi to load the new resources.
 
 ## Verification
 
@@ -137,3 +177,6 @@ cargo test
 cargo clippy --all-targets -- -D warnings
 cargo fmt --check
 ```
+
+> [!NOTE]
+> Pushes to `main` are built on Linux, macOS, and Windows by the CI workflow and published as GitHub Releases with prebuilt binaries (`pi-skill-installer-linux-x86_64`, `pi-skill-installer-macos`, `pi-skill-installer-windows.exe`).

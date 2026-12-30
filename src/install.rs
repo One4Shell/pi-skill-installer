@@ -692,5 +692,4 @@ mod tests {
         assert!(runner.seen.is_empty());
         assert!(!print_summary(&reports));
     }
-
 }
