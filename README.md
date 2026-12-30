@@ -179,4 +179,4 @@ cargo fmt --check
 ```
 
 > [!NOTE]
-> Pushes to `main` are built on Linux, macOS, and Windows by the CI workflow and published as GitHub Releases with prebuilt binaries (`pi-skill-installer-linux-x86_64`, `pi-skill-installer-macos`, `pi-skill-installer-windows.exe`).
+> Pushes to `main` are built on Linux and Windows by the CI workflow and published as GitHub Releases with prebuilt binaries (`pi-skill-installer-linux-x86_64`, `pi-skill-installer-windows.exe`). macOS is not a supported build target.

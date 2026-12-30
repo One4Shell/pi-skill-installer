@@ -12,6 +12,7 @@ jobs:
   build:
     name: Build (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -19,9 +20,6 @@ jobs:
           - os: ubuntu-latest
             binary: target/release/pi-skill-installer
             asset: pi-skill-installer-linux-x86_64
-          - os: macos-latest
-            binary: target/release/pi-skill-installer
-            asset: pi-skill-installer-macos
           - os: windows-latest
             binary: target/release/pi-skill-installer.exe
             asset: pi-skill-installer-windows.exe
@@ -57,8 +55,9 @@ jobs:
   release:
     name: Create GitHub Release
     needs: build
-    if: github.ref == 'refs/heads/main' && !cancelled()
+    if: github.ref == 'refs/heads/main' && success()
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     concurrency:
       group: release-${{ github.ref }}
       cancel-in-progress: false
