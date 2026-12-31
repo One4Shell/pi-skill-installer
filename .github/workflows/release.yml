@@ -34,10 +34,10 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       - name: Run tests
-        run: cargo test
+        run: cargo test --locked
 
       - name: Build release binary
-        run: cargo build --release
+        run: cargo build --release --locked
 
       - name: Stage artifact
         shell: bash
@@ -71,6 +71,11 @@ jobs:
           pattern: pi-skill-installer-*
           path: dist
           merge-multiple: true
+
+      - name: Create checksums
+        run: |
+          cd dist
+          sha256sum pi-skill-installer-linux-x86_64 pi-skill-installer-windows.exe > SHA256SUMS
 
       - name: Create release
         env:

@@ -1,14 +1,50 @@
-mod catalog;
-mod install;
-mod selection;
-mod ui;
-
 use std::env;
+use std::path::PathBuf;
 use std::process;
 
-use catalog::load_catalog;
-use install::{execute_plan, print_summary, SystemRunner};
-use ui::run_tui;
+use pi_skill_installer::catalog::CatalogSource;
+use pi_skill_installer::run_catalog_with_system;
+use pi_skill_installer::ui::run_tui;
+
+const USAGE: &str = "\
+Usage: pi-skill-installer [OPTIONS]
+
+Options:
+  --catalog <PATH>   Use the catalog file at PATH instead of the embedded one
+  --check-catalog    Validate the selected catalog and exit without opening the TUI
+  -h, --help         Show this help
+
+Environment:
+  PI_SKILL_CATALOG   Catalog file path used when --catalog is not given";
+
+struct Args {
+    catalog: Option<PathBuf>,
+    check_catalog: bool,
+    help: bool,
+}
+
+fn parse_args() -> Result<Args, String> {
+    let mut args = Args {
+        catalog: None,
+        check_catalog: false,
+        help: false,
+    };
+    let mut iter = env::args().skip(1);
+    while let Some(arg) = iter.next() {
+        match arg.as_str() {
+            "--catalog" => {
+                let value = iter
+                    .next()
+                    .ok_or_else(|| "--catalog requires a path".to_string())?;
+                args.catalog = Some(PathBuf::from(value));
+            }
+            "--check-catalog" => args.check_catalog = true,
+            "-h" | "--help" => args.help = true,
+            other => return Err(format!("unknown argument `{other}`\n\n{USAGE}")),
+        }
+    }
+    Ok(args)
+}
 
 fn main() {
     match run() {
@@ -21,33 +57,33 @@ fn main() {
 }
 
 fn run() -> Result<i32, String> {
-    let catalog = match load_catalog(catalog::CATALOG_TOML) {
-        Ok(entries) => entries,
-        Err(errors) => {
-            eprintln!("Invalid resource catalog:");
-            for error in errors {
-                eprintln!("  - {error}");
+    let args = parse_args()?;
+    if args.help {
+        println!("{USAGE}");
+        return Ok(0);
+    }
+
+    let env_catalog = env::var_os("PI_SKILL_CATALOG");
+    let source = CatalogSource::resolve(args.catalog.as_deref(), env_catalog.as_deref());
+
+    if args.check_catalog {
+        return Ok(match source.load() {
+            Ok(entries) => {
+                println!("Catalog is valid ({} entries).", entries.len());
+                0
             }
-            return Ok(2);
-        }
-    };
+            Err(errors) => {
+                eprintln!("Invalid resource catalog:");
+                for error in errors {
+                    eprintln!("  - {error}");
+                }
+                2
+            }
+        });
+    }
 
     let project_root = env::current_dir()
         .map_err(|error| format!("unable to determine current directory: {error}"))?;
 
-    let plan = match run_tui(&catalog, &project_root)? {
-        Some(plan) => plan,
-        None => return Ok(0),
-    };
-
-    if plan.is_empty() {
-        return Ok(0);
-    }
-
-    let backup_base = project_root.join(".pi/.skill-installer-backup");
-    let mut runner = SystemRunner;
-    let reports = execute_plan(plan, &mut runner, &backup_base);
-    let has_failures = print_summary(&reports);
-
-    Ok(if has_failures { 1 } else { 0 })
+    Ok(run_catalog_with_system(&source, &project_root, run_tui))
 }

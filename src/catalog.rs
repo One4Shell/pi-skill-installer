@@ -1,10 +1,51 @@
-//! Catalog of installable resources, embedded from `catalog.toml`.
+//! Catalog of installable resources, embedded from `catalog.toml` by default.
 //!
-//! Edit `catalog.toml` in the project root and rebuild the binary.
+//! Edit `catalog.toml` in the project root and rebuild the binary, or point
+//! the binary at an external file with `--catalog` / `PI_SKILL_CATALOG`.
+
+use std::ffi::OsStr;
+use std::fs;
+use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
 
 pub const CATALOG_TOML: &str = include_str!("../catalog.toml");
+
+/// Where the catalog is loaded from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CatalogSource {
+    Embedded,
+    File(PathBuf),
+}
+
+impl CatalogSource {
+    /// Resolves the catalog source. Precedence: CLI flag > environment > embedded.
+    pub fn resolve(cli: Option<&Path>, env: Option<&OsStr>) -> Self {
+        if let Some(path) = cli {
+            return Self::File(path.to_path_buf());
+        }
+        if let Some(value) = env {
+            if !value.is_empty() {
+                return Self::File(PathBuf::from(value));
+            }
+        }
+        Self::Embedded
+    }
+
+    /// Loads and validates the selected catalog.
+    pub fn load(&self) -> Result<Vec<SkillEntry>, Vec<String>> {
+        match self {
+            Self::Embedded => load_catalog(CATALOG_TOML),
+            Self::File(path) => match fs::read_to_string(path) {
+                Ok(source) => load_catalog(&source),
+                Err(error) => Err(vec![format!(
+                    "unable to read catalog {}: {error}",
+                    path.display()
+                )]),
+            },
+        }
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SkillEntry {

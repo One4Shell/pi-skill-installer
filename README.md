@@ -76,7 +76,9 @@ From the root of the project where you want to install the resources, run:
 curl -fsSL https://raw.githubusercontent.com/One4Shell/pi-skill-installer/main/run.sh | bash
 ```
 
-The script downloads the latest prebuilt Linux x86_64 binary into a temporary directory, attaches it to your terminal, and deletes it when it exits. Nothing is installed permanently; only `curl` and the runtime requirements below are needed.
+The script downloads the latest prebuilt Linux x86_64 binary and the release `SHA256SUMS` into a temporary directory, verifies the binary checksum, attaches it to your terminal, and deletes everything when it exits. Nothing is installed permanently; only `curl`, a SHA-256 tool (`sha256sum`, `shasum` or `openssl`), and the runtime requirements below are needed.
+
+Every release publishes `SHA256SUMS` next to the binaries. `run.sh` refuses to run if the checksum is missing or does not match.
 
 ## Requirements
 
@@ -122,7 +124,22 @@ If an `npx-skill` skill already exists in `.pi/skills/<skill>` or `.agents/skill
 
 ## Configuring the catalog
 
-Entries live in [`catalog.toml`](catalog.toml) at the project root. The file is embedded in the binary at compile time: rebuild with `cargo build --release` after every change.
+By default, entries live in [`catalog.toml`](catalog.toml) at the project root and the file is embedded in the binary at compile time: rebuild with `cargo build --release` after every change.
+
+You can also point the binary at another catalog at runtime without rebuilding. Precedence is:
+
+1. `--catalog <PATH>`
+2. `PI_SKILL_CATALOG=<PATH>`
+3. the embedded `catalog.toml`
+
+To validate a catalog without opening the TUI:
+
+```bash
+cargo run -- --check-catalog
+cargo run -- --check-catalog --catalog path/to/catalog.toml
+```
+
+`--check-catalog` prints errors on stderr and exits with code `2` when the catalog is invalid. Run `cargo run -- --help` for all options.
 
 Each entry is an element of `[[entries]]` with `name`, `description`, `category`, and `kind`. `category` is a non-empty string (max 64 characters, no leading/trailing spaces or control characters); categories with the same text (case-sensitive) end up in the same tab. Additional required fields depend on `kind`:
 
@@ -173,10 +190,12 @@ After a successful installation, run `/reload` in Pi to load the new resources.
 ## Verification
 
 ```bash
-cargo test
-cargo clippy --all-targets -- -D warnings
+cargo test --locked
+cargo clippy --all-targets --locked -- -D warnings
 cargo fmt --check
 ```
+
+The CI workflow (`.github/workflows/ci.yml`) runs the same checks on every push and pull request, on Linux and Windows.
 
 > [!NOTE]
 > Pushes to `main` are built on Linux and Windows by the CI workflow and published as GitHub Releases with prebuilt binaries (`pi-skill-installer-linux-x86_64`, `pi-skill-installer-windows.exe`). macOS is not a supported build target.
